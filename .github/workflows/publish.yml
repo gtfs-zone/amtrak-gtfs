@@ -1,0 +1,118 @@
+name: Publish
+
+# Mirrors Amtrak's zip into upstream/ (committed when it changes), applies the
+# fix steps, validates upstream and output with the MobilityData validator and
+# deploys the output zip to GitHub Pages. Fails if the fixes add errors that
+# upstream does not have.
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  VALIDATOR_VERSION: 8.0.1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Fetch upstream
+        run: uv run amtrak-gtfs fetch
+
+      - name: Commit upstream
+        run: |
+          git add -A upstream
+          if git diff --cached --quiet; then
+            echo "upstream unchanged"
+            exit 0
+          fi
+          version=$(awk -F, 'NR==2 {print $7}' upstream/feed_info.txt)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(upstream): amtrak feed_version ${version}"
+          git push
+
+      - name: Build
+        run: |
+          uv run amtrak-gtfs build --out site/amtrak_gtfs.zip
+          (cd upstream && zip -q -X ../upstream.zip ./*.txt)
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Validate
+        run: |
+          curl -fsSL -o validator.jar \
+            "https://github.com/MobilityData/gtfs-validator/releases/download/v${VALIDATOR_VERSION}/gtfs-validator-${VALIDATOR_VERSION}-cli.jar"
+          java -jar validator.jar -i upstream.zip -o out/upstream
+          java -jar validator.jar -i site/amtrak_gtfs.zip -o out/output
+          mkdir -p site/validation
+          cp out/upstream/report.html site/validation/upstream.html
+          cp out/output/report.html site/validation/output.html
+
+      - name: Summarize notices
+        run: |
+          {
+            echo "## GTFS validation"
+            echo
+            echo "| Severity | Code | Upstream | Output |"
+            echo "| --- | --- | --- | --- |"
+            jq -rn --slurpfile u out/upstream/report.json --slurpfile o out/output/report.json '
+              def counts(r): r.notices | map({key: "\(.severity)|\(.code)", value: .totalNotices}) | from_entries;
+              (counts($u[0])) as $a | (counts($o[0])) as $b
+              | ($a + $b | keys[]) as $k
+              | ($k | split("|")) as [$sev, $code]
+              | "| \($sev) | \($code) | \($a[$k] // 0) | \($b[$k] // 0) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail on added errors
+        run: |
+          errors() { jq '[.notices[] | select(.severity == "ERROR") | .totalNotices] | add // 0' "$1"; }
+          up=$(errors out/upstream/report.json)
+          out=$(errors out/output/report.json)
+          echo "Errors: upstream $up, output $out"
+          test "$out" -le "$up"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gtfs-validation-report
+          path: out
+
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

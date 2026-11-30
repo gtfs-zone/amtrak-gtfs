@@ -1,0 +1,37 @@
+# Amtrak GTFS (gtfs.zone)
+
+Amtrak's published GTFS, mirrored and repaired. The feed is published at:
+
+```
+https://gtfs-zone.github.io/amtrak-gtfs/amtrak_gtfs.zip
+```
+
+Validator reports for the upstream feed and this one are at
+`validation/upstream.html` and `validation/output.html` next to the zip.
+
+trip_ids, route_ids and stop_ids are Amtrak's, so realtime data keyed to
+Amtrak's IDs (rt.gtfs.zone/amtrak) matches this feed.
+
+## Changes from upstream
+
+- **Calendar backfill**: Amtrak starts every calendar on the day it publishes,
+  so a long-distance train that left before that day has no active service on
+  its service date. Services starting on the feed's first date are moved back
+  by the longest trip's span in days, keeping their weekday pattern.
+
+## How it works
+
+The `Publish` workflow runs every 3 hours:
+
+1. `uv run amtrak-gtfs fetch` mirrors Amtrak's zip into `upstream/`, committed
+   when it changes, so git history is a record of Amtrak's releases
+2. `uv run amtrak-gtfs build` applies the steps in `src/amtrak_gtfs/fixes/`
+   in order and writes the zip
+3. The MobilityData validator checks both feeds; the run fails if the output
+   has more errors than upstream
+4. The zip and reports deploy to GitHub Pages
+
+## Data
+
+The data in `upstream/` and the published zip is Amtrak's. The code is
+AGPL-3.0-or-later.
