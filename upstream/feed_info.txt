@@ -1,2 +1,2 @@
 feed_publisher_name,feed_publisher_url,feed_lang,default_lang,feed_start_date,feed_end_date,feed_version,feed_contact_email,feed_contact_url
-Amtrak,http://www.amtrak.com,en,en,20261204,20271130,20261203,DL_DTGTFSsupport@Amtrak.com,http://www.amtrak.com
+Amtrak,http://www.amtrak.com,en,en,20261205,20271130,20261204,DL_DTGTFSsupport@Amtrak.com,http://www.amtrak.com
