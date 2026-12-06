@@ -27,8 +27,9 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-# Date the zone difference is taken on
-_REFERENCE = datetime(2026, 1, 1)
+# Date the zone difference is taken on: standard time, after British Columbia
+# moved to permanent UTC-7
+_REFERENCE = datetime(2027, 1, 1)
 
 # stop_id -> column -> (upstream value, corrected value)
 CORRECTIONS: dict[str, dict[str, tuple[str, str]]] = {
@@ -38,6 +39,10 @@ CORRECTIONS: dict[str, dict[str, tuple[str, str]]] = {
         "stop_lat": ("54.77395978", "37.064129"),
         "stop_lon": ("-101.84806319", "-120.859168"),
         "stop_timezone": ("America/New_York", "America/Los_Angeles"),
+    },
+    # Vancouver, WA: America/Vancouver is British Columbia, on UTC-7 all year
+    "VAN": {
+        "stop_timezone": ("America/Vancouver", "America/Los_Angeles"),
     },
 }
 
@@ -82,6 +87,7 @@ def apply(feed: Feed, _previous: list[Feed]) -> None:
             continue
         stop_times.sort(key=lambda r: int(r["stop_sequence"]))
         for row in stop_times:
-            shift_times(row, shifts.get(row["stop_id"], 0))
+            if shifts.get(row["stop_id"]):
+                shift_times(row, shifts[row["stop_id"]])
         remove_day_jumps(stop_times)
         log.info("retimed trip %s", trip_id)

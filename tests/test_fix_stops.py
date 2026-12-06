@@ -73,3 +73,33 @@ def test_no_retiming_when_upstream_timezone_is_already_right():
     assert _stop(feed, "LBO")["stop_name"] == "Los Banos"
     assert _times(feed, "t")[1] == ("14:05:00", "14:05:00")
     assert _times(feed, "t")[2] == ("39:05:00", "39:10:00")
+
+
+def test_vancouver_wa_moves_to_pacific_and_loses_the_day_jump():
+    stops = [
+        ["PDX", "Portland", "America/Los_Angeles", "45.5", "-122.7"],
+        ["VAN", "Vancouver", "America/Vancouver", "45.6", "-122.7"],
+        ["KEL", "Kelso", "America/Los_Angeles", "46.1", "-122.9"],
+    ]
+    times = [
+        ["t", "9:45:00", "9:45:00", "PDX", "1"],
+        ["t", "33:01:00", "33:03:00", "VAN", "2"],
+        ["t", "34:36:00", "34:38:00", "KEL", "3"],
+    ]
+    feed = Feed(
+        {
+            "stops.txt": Table(
+                list(_STOP_COLS), [dict(zip(_STOP_COLS, r, strict=True)) for r in stops]
+            ),
+            "stop_times.txt": Table(
+                list(_TIME_COLS), [dict(zip(_TIME_COLS, r, strict=True)) for r in times]
+            ),
+        }
+    )
+    fix_stops.apply(feed, [])
+    assert _stop(feed, "VAN")["stop_timezone"] == "America/Los_Angeles"
+    assert _times(feed, "t") == [
+        ("9:45:00", "9:45:00"),
+        ("10:01:00", "10:03:00"),
+        ("10:36:00", "10:38:00"),
+    ]
