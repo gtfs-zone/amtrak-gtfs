@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from . import (
     backfill_calendar,
+    extend_short_shapes,
     feed_info,
     fill_schedule_gaps,
     fix_dst_change_times,
@@ -25,6 +26,7 @@ STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("fix_no_dst_stops", fix_no_dst_stops.apply),
     ("fix_dst_change_times", fix_dst_change_times.apply),
     ("fix_stop_times", fix_stop_times.apply),
+    ("extend_short_shapes", extend_short_shapes.apply),
     ("backfill_calendar", backfill_calendar.apply),
     ("feed_info", feed_info.apply),
 ]
