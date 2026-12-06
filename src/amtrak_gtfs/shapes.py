@@ -1,0 +1,126 @@
+"""Shapes as point lists, with the stop patterns of the trips using them."""
+
+from __future__ import annotations
+
+import logging
+import math
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from amtrak_gtfs.feed import Feed
+
+log = logging.getLogger(__name__)
+
+_EARTH = 6_371_000.0
+
+Point = tuple[float, float]
+
+
+def xy(p: Point, origin: Point) -> tuple[float, float]:
+    """Metres east and north of origin."""
+    scale = math.radians(1) * _EARTH
+    return (
+        (p[1] - origin[1]) * scale * math.cos(math.radians(origin[0])),
+        (p[0] - origin[0]) * scale,
+    )
+
+
+def nearest(
+    p: Point, line: list[Point], segments: Iterable[int] | None = None
+) -> tuple[float, int]:
+    """Distance from p to line (only the given segments, if any) and the index
+    of the segment (or lone point) closest to it, -1 if that is the line's end
+    point."""
+    best, at = math.inf, 0
+    for i in range(max(len(line) - 1, 1)) if segments is None else segments:
+        ax, ay = xy(line[i], p)
+        bx, by = xy(line[min(i + 1, len(line) - 1)], p)
+        dx, dy = bx - ax, by - ay
+        length = dx * dx + dy * dy
+        t = 0.0 if length == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / length))
+        dist = math.hypot(ax + t * dx, ay + t * dy)
+        if dist < best:
+            best, at = dist, -1 if i == len(line) - 2 and t == 1.0 else i
+    return best, at
+
+
+@dataclass
+class Shapes:
+    # shape_id -> points in sequence order
+    lines: dict[str, list[Point]]
+    # shape_id -> stop_id sequences of the trips using it
+    patterns: dict[str, set[tuple[str, ...]]]
+    positions: dict[str, Point]
+    # point -> its upstream (lat, lon) text
+    text: dict[Point, tuple[str, str]]
+
+
+def read(feed: Feed) -> Shapes | None:
+    """The feed's shapes, or None if it has none to work on."""
+    shapes = feed.tables.get("shapes.txt")
+    trips = feed.tables.get("trips.txt")
+    stop_times = feed.tables.get("stop_times.txt")
+    stops = feed.tables.get("stops.txt")
+    if not shapes or not trips or not stop_times or not stops:
+        return None
+    if any(r.get("shape_dist_traveled") for r in shapes.rows):
+        log.warning("shapes have shape_dist_traveled; not changed")
+        return None
+    rows: dict[str, list[dict[str, str]]] = {}
+    for row in shapes.rows:
+        rows.setdefault(row["shape_id"], []).append(row)
+    lines: dict[str, list[Point]] = {}
+    text: dict[Point, tuple[str, str]] = {}
+    for shape_id, shape_rows in rows.items():
+        shape_rows.sort(key=lambda r: int(r["shape_pt_sequence"]))
+        lines[shape_id] = []
+        for r in shape_rows:
+            point = (float(r["shape_pt_lat"]), float(r["shape_pt_lon"]))
+            text[point] = (r["shape_pt_lat"], r["shape_pt_lon"])
+            lines[shape_id].append(point)
+    positions = {
+        r["stop_id"]: (float(r["stop_lat"]), float(r["stop_lon"]))
+        for r in stops.rows
+        if r.get("stop_lat") and r.get("stop_lon")
+    }
+    by_trip: dict[str, list[dict[str, str]]] = {}
+    for row in stop_times.rows:
+        by_trip.setdefault(row["trip_id"], []).append(row)
+    patterns: dict[str, set[tuple[str, ...]]] = {}
+    for trip in trips.rows:
+        if trip.get("shape_id") in lines and trip["trip_id"] in by_trip:
+            seq = sorted(
+                by_trip[trip["trip_id"]], key=lambda r: int(r["stop_sequence"])
+            )
+            patterns.setdefault(trip["shape_id"], set()).add(
+                tuple(r["stop_id"] for r in seq)
+            )
+    return Shapes(lines, patterns, positions, text)
+
+
+def write(feed: Feed, shapes: Shapes, changed: set[str]) -> None:
+    """Rewrite the changed shapes where their first row was."""
+    if not changed:
+        return
+    table = feed.tables["shapes.txt"]
+    out: list[dict[str, str]] = []
+    written: set[str] = set()
+    for row in table.rows:
+        shape_id = row["shape_id"]
+        if shape_id not in changed:
+            out.append(row)
+        elif shape_id not in written:
+            written.add(shape_id)
+            out += [
+                {
+                    "shape_id": shape_id,
+                    "shape_pt_lat": shapes.text[p][0],
+                    "shape_pt_lon": shapes.text[p][1],
+                    "shape_pt_sequence": str(i),
+                }
+                for i, p in enumerate(shapes.lines[shape_id], 1)
+            ]
+    table.rows = out
