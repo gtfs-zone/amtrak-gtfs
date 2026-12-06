@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     from amtrak_gtfs.feed import Feed
 
@@ -45,6 +45,51 @@ def nearest(
         if dist < best:
             best, at = dist, -1 if i == len(line) - 2 and t == 1.0 else i
     return best, at
+
+
+class Grid:
+    """The segments of a line by _CELL-degree cell, to find those near a point
+    without measuring them all."""
+
+    def __init__(self, line: list[Point]) -> None:
+        self.line = line
+        self.cells: dict[tuple[int, int], list[int]] = {}
+        for i in range(max(len(line) - 1, 1)):
+            a, b = line[i], line[min(i + 1, len(line) - 1)]
+            for cell in _cells(
+                min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])
+            ):
+                self.cells.setdefault(cell, []).append(i)
+
+    def nearest(
+        self, p: Point, radius: float, lo: int = 0, hi: int | None = None
+    ) -> tuple[float, int] | None:
+        """nearest() over the segments lo..hi within radius metres of p, None if
+        there are none."""
+        dlat = radius / (math.radians(1) * _EARTH)
+        dlon = dlat / max(math.cos(math.radians(p[0])), 0.01)
+        hi = len(self.line) if hi is None else hi
+        found = {
+            i
+            for cell in _cells(p[0] - dlat, p[0] + dlat, p[1] - dlon, p[1] + dlon)
+            for i in self.cells.get(cell, ())
+            if lo <= i <= hi
+        }
+        if not found:
+            return None
+        dist, at = nearest(p, self.line, sorted(found))
+        return (dist, at) if dist <= radius else None
+
+
+_CELL = 0.01
+
+
+def _cells(
+    lat0: float, lat1: float, lon0: float, lon1: float
+) -> Iterator[tuple[int, int]]:
+    for y in range(math.floor(lat0 / _CELL), math.floor(lat1 / _CELL) + 1):
+        for x in range(math.floor(lon0 / _CELL), math.floor(lon1 / _CELL) + 1):
+            yield y, x
 
 
 @dataclass
