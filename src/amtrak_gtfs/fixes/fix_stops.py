@@ -40,6 +40,12 @@ CORRECTIONS: dict[str, dict[str, tuple[str, str]]] = {
         "stop_lon": ("-101.84806319", "-120.859168"),
         "stop_timezone": ("America/New_York", "America/Los_Angeles"),
     },
+    # Newark Airport: the rail station on the Northeast Corridor, not the
+    # terminals 1 km away
+    "EWR": {
+        "stop_lat": ("40.696618", "40.704415"),
+        "stop_lon": ("-74.18229", "-74.190717"),
+    },
     # Vancouver, WA: America/Vancouver is British Columbia, on UTC-7 all year
     "VAN": {
         "stop_timezone": ("America/Vancouver", "America/Los_Angeles"),
