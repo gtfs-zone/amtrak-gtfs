@@ -14,6 +14,12 @@ Amtrak's IDs (rt.gtfs.zone/amtrak) matches this feed.
 
 ## Changes from upstream
 
+- **Schedule-change gaps**: each release drops some trains on the dates up to
+  their new schedule's start (often the day after publishing), though the
+  previous release ran them then. For each train that runs here only from a
+  later date, the dates in between are filled with the trips of the newest of
+  the last 7 releases (from git history) that ran it, keeping their trip_ids,
+  as `calendar_dates.txt` services. Trains dropped entirely are not restored.
 - **Calendar backfill**: Amtrak starts every calendar on the day it publishes,
   so a long-distance train that left before that day has no active service on
   its service date. Services starting on the feed's first date are moved back

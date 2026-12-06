@@ -14,15 +14,17 @@ scripts/check.sh           # lint, dead code, tests
 
 ## Fixes
 
-- Each fix is a module in `src/amtrak_gtfs/fixes/` with `apply(feed)`, listed
-  in order in `fixes/__init__.py`. Upstream is replaced every few hours, so a
-  fix must be a rerunnable transformation, never a hand edit of `upstream/`.
+- Each fix is a module in `src/amtrak_gtfs/fixes/` with
+  `apply(feed, previous)`, listed in order in `fixes/__init__.py`. `previous`
+  holds earlier upstream versions read from git history, newest first.
+  Upstream is replaced every few hours, so a fix must be a rerunnable
+  transformation, never a hand edit of `upstream/`.
 - Keep Amtrak's trip_ids unchanged until rt-pollers has a translation layer;
   the live feed resolves trains to these IDs.
 - `upstream/` is never edited by hand; the workflow commits it.
 - Each fix is a candidate cleaning tool for the editor: add what it does,
-  generalised beyond Amtrak, under "Cleaning mode" in
-  `../gtfs-zone-editor/TODO.md`.
+  generalised beyond Amtrak, under "Cleanup rows" in
+  `../gtfs-zone-editor/CURRENT_PLAN.md`.
 - `Feed` holds every table as strings; there is no schema layer.
 
 ## Conventions

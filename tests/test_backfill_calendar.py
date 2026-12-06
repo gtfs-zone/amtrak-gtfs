@@ -42,7 +42,7 @@ def _feed(last_time):
 
 def test_moves_truncated_services_back_by_trip_span():
     feed = _feed("63:45:00")  # day 3 of the trip
-    backfill_calendar.apply(feed)
+    backfill_calendar.apply(feed, [])
     rows = {r["service_id"]: r for r in feed.tables["calendar.txt"].rows}
     assert rows["daily"]["start_date"] == "20261126"
     assert rows["later"]["start_date"] == "20261219"
@@ -50,11 +50,11 @@ def test_moves_truncated_services_back_by_trip_span():
 
 def test_same_day_trips_move_back_one_day():
     feed = _feed("23:10:00")
-    backfill_calendar.apply(feed)
+    backfill_calendar.apply(feed, [])
     assert feed.tables["calendar.txt"].rows[0]["start_date"] == "20261128"
 
 
 def test_no_calendar_is_a_no_op():
     feed = Feed({"stop_times.txt": Table(["trip_id"])})
-    backfill_calendar.apply(feed)
+    backfill_calendar.apply(feed, [])
     assert "calendar.txt" not in feed.tables

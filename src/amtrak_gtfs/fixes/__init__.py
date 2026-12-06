@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from . import backfill_calendar
+from . import backfill_calendar, fill_schedule_gaps
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from amtrak_gtfs.feed import Feed
 
-STEPS: list[tuple[str, Callable[[Feed], None]]] = [
+STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
+    ("fill_schedule_gaps", fill_schedule_gaps.apply),
     ("backfill_calendar", backfill_calendar.apply),
 ]

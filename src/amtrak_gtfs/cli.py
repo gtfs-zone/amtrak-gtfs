@@ -6,11 +6,12 @@ from __future__ import annotations
 import argparse
 import io
 import logging
+import os
 import urllib.request
 import zipfile
 from pathlib import Path
 
-from amtrak_gtfs.feed import Feed
+from amtrak_gtfs.feed import Feed, history
 from amtrak_gtfs.fixes import STEPS
 
 UPSTREAM_URL = "https://content.amtrak.com/content/gtfs/GTFS.zip"
@@ -35,10 +36,15 @@ def fetch(url: str, dest: Path) -> None:
     log.info("fetched %d files from %s", len(names), url)
 
 
-def build(src: Path, out: Path) -> None:
+def build(src: Path, out: Path, history_count: int) -> None:
     feed = Feed.read_dir(src)
+    previous = history(os.path.relpath(src), feed, history_count)
+    log.info(
+        "previous versions: %s",
+        ", ".join(f.feed_info("feed_version") for f in previous) or "none",
+    )
     for name, step in STEPS:
-        step(feed)
+        step(feed, previous)
         log.info("applied %s", name)
     feed.write_zip(out)
     log.info("wrote %s", out)
@@ -54,8 +60,14 @@ def main() -> None:
     p_build = sub.add_parser("build", help="apply the fix steps and write the zip")
     p_build.add_argument("--src", type=Path, default=Path("upstream"))
     p_build.add_argument("--out", type=Path, default=Path("dist/amtrak_gtfs.zip"))
+    p_build.add_argument(
+        "--history",
+        type=int,
+        default=7,
+        help="earlier upstream versions to read from git for gap filling",
+    )
     args = parser.parse_args()
     if args.cmd == "fetch":
         fetch(args.url, args.dest)
     else:
-        build(args.src, args.out)
+        build(args.src, args.out, args.history)

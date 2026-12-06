@@ -11,41 +11,21 @@ start later are left alone.
 
 from __future__ import annotations
 
-import math
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING
+
+from amtrak_gtfs.services import format_date, parse_date, span_days
 
 if TYPE_CHECKING:
     from amtrak_gtfs.feed import Feed
 
-_DAY_SECONDS = 86_400
 
-
-def _seconds(gtfs_time: str) -> int:
-    h, m, s = gtfs_time.split(":")
-    return int(h) * 3600 + int(m) * 60 + int(s)
-
-
-def _span_days(feed: Feed) -> int:
-    """Calendar days a trip can run past its service date, from stop_times."""
-    latest = 0
-    for row in feed.tables["stop_times.txt"].rows:
-        for col in ("arrival_time", "departure_time"):
-            if row.get(col):
-                latest = max(latest, _seconds(row[col]))
-    return math.ceil(latest / _DAY_SECONDS)
-
-
-def _parse(yyyymmdd: str) -> date:
-    return date(int(yyyymmdd[:4]), int(yyyymmdd[4:6]), int(yyyymmdd[6:]))
-
-
-def apply(feed: Feed) -> None:
+def apply(feed: Feed, _previous: list[Feed]) -> None:
     calendar = feed.tables.get("calendar.txt")
     if calendar is None or not calendar.rows:
         return
     first = min(row["start_date"] for row in calendar.rows)
-    new_first = (_parse(first) - timedelta(days=_span_days(feed))).strftime("%Y%m%d")
+    new_first = format_date(parse_date(first) - timedelta(days=span_days(feed)))
     for row in calendar.rows:
         if row["start_date"] == first:
             row["start_date"] = new_first
