@@ -15,20 +15,27 @@ service date: any day jump between stops is taken back out, and a trip whose
 first stop the shift carries over midnight is moved back a day.
 Once upstream is fixed no sibling is an offset apart, so the correction is
 not applied twice.
+
+Standard-time variants leave the feed and the recent history once summer
+starts, so they are also kept in REFERENCE: update_reference replaces the
+stored variants of every trip_short_name the feed has on standard time.
 """
 
 from __future__ import annotations
 
+import csv
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 from amtrak_gtfs.gtfs_time import (
     DAY_SECONDS,
     TIME_COLUMNS,
+    format_time,
     remove_day_jumps,
     seconds,
     shift_times,
@@ -38,6 +45,10 @@ if TYPE_CHECKING:
     from amtrak_gtfs.feed import Feed
 
 log = logging.getLogger(__name__)
+
+# Standard-time no-DST stop times by trip_short_name, relative to the repo root
+REFERENCE = Path("reference/no_dst_stops.csv")
+_REFERENCE_COLUMNS = ["trip_short_name", "trip_id", "stop_id", *TIME_COLUMNS]
 
 
 @dataclass
@@ -114,6 +125,45 @@ def _trips(feed: Feed) -> dict[str, list[_Trip]]:
     return by_name
 
 
+def _read_reference(path: Path) -> dict[str, list[_Trip]]:
+    if not path.exists():
+        return {}
+    trips: dict[tuple[str, str], _Trip] = {}
+    with path.open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            key = (row["trip_short_name"], row["trip_id"])
+            trip = trips.setdefault(key, _Trip(row["trip_id"], 0, {}))
+            trip.times[row["stop_id"]] = tuple(seconds(row[c]) for c in TIME_COLUMNS)
+    by_name: dict[str, list[_Trip]] = {}
+    for (name, _), trip in trips.items():
+        by_name.setdefault(name, []).append(trip)
+    return by_name
+
+
+def update_reference(feed: Feed, path: Path = REFERENCE) -> None:
+    """Store the feed's standard-time variants in path, replacing the stored
+    ones of each trip_short_name the feed has; others are kept."""
+    stored = _read_reference(path)
+    for name, trips in _trips(feed).items():
+        standard: dict[tuple, _Trip] = {}
+        for trip in trips:
+            if not trip.dst:
+                standard.setdefault(tuple(sorted(trip.times.items())), trip)
+        if standard:
+            stored[name] = list(standard.values())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(_REFERENCE_COLUMNS)
+        for name in sorted(stored, key=lambda n: (len(n), n)):
+            for trip in sorted(stored[name], key=lambda t: t.trip_id):
+                for stop_id, times in sorted(trip.times.items()):
+                    writer.writerow(
+                        [name, trip.trip_id, stop_id, *map(format_time, times)]
+                    )
+    log.info("stored standard-time variants of %d trains in %s", len(stored), path)
+
+
 def _early_by_dst(trip: _Trip, siblings: list[_Trip]) -> bool:
     """Whether a sibling on standard time has every no-DST stop of trip
     exactly trip.dst later, modulo a day."""
@@ -139,8 +189,8 @@ def _crosses_midnight(row: dict[str, str], by: int) -> bool:
 def apply(feed: Feed, previous: list[Feed]) -> None:
     current = _trips(feed)
     siblings = {name: list(trips) for name, trips in current.items()}
-    for earlier in previous:
-        for name, trips in _trips(earlier).items():
+    for earlier in [*(_trips(f) for f in previous), _read_reference(REFERENCE)]:
+        for name, trips in earlier.items():
             siblings.setdefault(name, []).extend(trips)
     to_fix = {
         trip.trip_id: trip

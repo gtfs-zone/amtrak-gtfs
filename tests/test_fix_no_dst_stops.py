@@ -1,9 +1,18 @@
+import pytest
+
 from amtrak_gtfs.feed import Feed, Table
 from amtrak_gtfs.fixes import fix_no_dst_stops
 
 _CAL_COLS = ["service_id", "start_date", "end_date"]
 _TRIP_COLS = ["trip_id", "service_id", "trip_short_name"]
 _TIME_COLS = ["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"]
+
+
+@pytest.fixture(autouse=True)
+def reference(tmp_path, monkeypatch):
+    path = tmp_path / "no_dst_stops.csv"
+    monkeypatch.setattr(fix_no_dst_stops, "REFERENCE", path)
+    return path
 
 
 def _table(cols, rows):
@@ -107,3 +116,32 @@ def test_removes_day_jump():
     )
     fix_no_dst_stops.apply(feed, [])
     assert _times(feed, "s")[1] == ("KNG", "26:30:00", "26:30:00")
+
+
+def test_finds_sibling_in_reference(reference):
+    fix_no_dst_stops.update_reference(_train(), reference)
+    feed = _train()
+    feed.tables["trips.txt"].rows.pop(0)
+    feed.tables["stop_times.txt"].rows[:2] = []
+    fix_no_dst_stops.apply(feed, [])
+    assert _times(feed, "s")[1] == ("KNG", "27:27:00", "27:27:00")
+
+
+def test_reference_keeps_trains_the_feed_no_longer_has_on_standard_time(reference):
+    fix_no_dst_stops.update_reference(_train(), reference)
+    summer_only = _train()
+    summer_only.tables["trips.txt"].rows.pop(0)
+    summer_only.tables["stop_times.txt"].rows[:2] = []
+    fix_no_dst_stops.update_reference(summer_only, reference)
+    assert reference.read_text().splitlines() == [
+        "trip_short_name,trip_id,stop_id,arrival_time,departure_time",
+        "4,w,KNG,27:27:00,27:27:00",
+    ]
+
+
+def test_reference_replaces_a_trains_variants(reference):
+    fix_no_dst_stops.update_reference(_train(), reference)
+    retimed = _train()
+    retimed.tables["stop_times.txt"].rows[1]["arrival_time"] = "27:30:00"
+    fix_no_dst_stops.update_reference(retimed, reference)
+    assert reference.read_text().splitlines()[1:] == ["4,w,KNG,27:30:00,27:27:00"]

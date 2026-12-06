@@ -1,9 +1,9 @@
 name: Publish
 
-# Mirrors Amtrak's zip into upstream/ (committed when it changes), applies the
-# fix steps, validates upstream and output with the MobilityData validator and
-# deploys the output zip to GitHub Pages. Fails if the fixes add errors that
-# upstream does not have.
+# Mirrors Amtrak's zip into upstream/ and updates reference/ from it (both
+# committed when they change), applies the fix steps, validates upstream and
+# output with the MobilityData validator and deploys the output zip to GitHub
+# Pages. Fails if the fixes add errors that upstream does not have.
 
 on:
   schedule:
@@ -42,11 +42,13 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Fetch upstream
-        run: uv run amtrak-gtfs fetch
+        run: |
+          uv run amtrak-gtfs fetch
+          uv run amtrak-gtfs reference
 
       - name: Commit upstream
         run: |
-          git add -A upstream
+          git add -A upstream reference
           if git diff --cached --quiet; then
             echo "upstream unchanged"
             exit 0

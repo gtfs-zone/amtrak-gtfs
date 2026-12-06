@@ -30,7 +30,9 @@ Amtrak's IDs (rt.gtfs.zone/amtrak) matches this feed.
 The `Publish` workflow runs every 3 hours:
 
 1. `uv run amtrak-gtfs fetch` mirrors Amtrak's zip into `upstream/`, committed
-   when it changes, so git history is a record of Amtrak's releases
+   when it changes, so git history is a record of Amtrak's releases;
+   `uv run amtrak-gtfs reference` stores its standard-time Arizona stop times
+   in `reference/` for when only summer schedules are left
 2. `uv run amtrak-gtfs build` applies the steps in `src/amtrak_gtfs/fixes/`
    in order and writes the zip
 3. The MobilityData validator checks both feeds; the run fails if the output

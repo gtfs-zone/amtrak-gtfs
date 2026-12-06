@@ -1,5 +1,5 @@
-"""`amtrak-gtfs fetch` mirrors Amtrak's zip into upstream/; `build` writes the
-repaired zip."""
+"""`amtrak-gtfs fetch` mirrors Amtrak's zip into upstream/; `reference` stores
+what later fixes need from it; `build` writes the repaired zip."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import zipfile
 from pathlib import Path
 
 from amtrak_gtfs.feed import Feed, history
-from amtrak_gtfs.fixes import STEPS
+from amtrak_gtfs.fixes import STEPS, fix_no_dst_stops
 
 UPSTREAM_URL = "https://content.amtrak.com/content/gtfs/GTFS.zip"
 
@@ -57,6 +57,11 @@ def main() -> None:
     p_fetch = sub.add_parser("fetch", help="mirror Amtrak's zip into upstream/")
     p_fetch.add_argument("--url", default=UPSTREAM_URL)
     p_fetch.add_argument("--dest", type=Path, default=Path("upstream"))
+    p_ref = sub.add_parser(
+        "reference", help="store upstream's standard-time Arizona stop times"
+    )
+    p_ref.add_argument("--src", type=Path, default=Path("upstream"))
+    p_ref.add_argument("--out", type=Path, default=fix_no_dst_stops.REFERENCE)
     p_build = sub.add_parser("build", help="apply the fix steps and write the zip")
     p_build.add_argument("--src", type=Path, default=Path("upstream"))
     p_build.add_argument("--out", type=Path, default=Path("dist/amtrak_gtfs.zip"))
@@ -69,5 +74,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.cmd == "fetch":
         fetch(args.url, args.dest)
+    elif args.cmd == "reference":
+        fix_no_dst_stops.update_reference(Feed.read_dir(args.src), args.out)
     else:
         build(args.src, args.out, args.history)
