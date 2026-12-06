@@ -4,6 +4,7 @@ written to a zip."""
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import logging
 import subprocess
@@ -34,6 +35,16 @@ def _parse(f: io.TextIOBase) -> Table:
         for row in reader
     ]
     return Table(columns, rows)
+
+
+def _csv(table: Table) -> str:
+    buf = io.StringIO()
+    writer = csv.DictWriter(
+        buf, table.columns, lineterminator="\n", extrasaction="ignore"
+    )
+    writer.writeheader()
+    writer.writerows(table.rows)
+    return buf.getvalue()
 
 
 def _git(*args: str) -> bytes:
@@ -67,20 +78,21 @@ class Feed:
         table = self.tables.get("feed_info.txt")
         return table.rows[0].get(column, "") if table and table.rows else ""
 
+    def digest(self) -> str:
+        """SHA-256 of every table as written, in name order."""
+        h = hashlib.sha256()
+        for name in sorted(self.tables):
+            h.update(name.encode())
+            h.update(_csv(self.tables[name]).encode())
+        return h.hexdigest()
+
     def write_zip(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
             for name in sorted(self.tables):
-                table = self.tables[name]
-                buf = io.StringIO()
-                writer = csv.DictWriter(
-                    buf, table.columns, lineterminator="\n", extrasaction="ignore"
-                )
-                writer.writeheader()
-                writer.writerows(table.rows)
                 zf.writestr(
                     zipfile.ZipInfo(name, _ZIP_EPOCH),
-                    buf.getvalue(),
+                    _csv(self.tables[name]),
                     compress_type=zipfile.ZIP_DEFLATED,
                 )
 
