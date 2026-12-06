@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from . import backfill_calendar, feed_info, fill_schedule_gaps, fix_stops
+from . import (
+    backfill_calendar,
+    feed_info,
+    fill_schedule_gaps,
+    fix_stop_times,
+    fix_stops,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -14,6 +20,7 @@ if TYPE_CHECKING:
 STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("fill_schedule_gaps", fill_schedule_gaps.apply),
     ("fix_stops", fix_stops.apply),
+    ("fix_stop_times", fix_stop_times.apply),
     ("backfill_calendar", backfill_calendar.apply),
     ("feed_info", feed_info.apply),
 ]
