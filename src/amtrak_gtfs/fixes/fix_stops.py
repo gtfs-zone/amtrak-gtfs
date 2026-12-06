@@ -20,13 +20,13 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
+from amtrak_gtfs.gtfs_time import remove_day_jumps, shift_times
+
 if TYPE_CHECKING:
     from amtrak_gtfs.feed import Feed, Table
 
 log = logging.getLogger(__name__)
 
-_DAY_SECONDS = 86_400
-_TIME_COLUMNS = ("arrival_time", "departure_time")
 # Date the zone difference is taken on
 _REFERENCE = datetime(2026, 1, 1)
 
@@ -42,15 +42,6 @@ CORRECTIONS: dict[str, dict[str, tuple[str, str]]] = {
 }
 
 
-def _seconds(gtfs_time: str) -> int:
-    h, m, s = gtfs_time.split(":")
-    return int(h) * 3600 + int(m) * 60 + int(s)
-
-
-def _format(seconds: int) -> str:
-    return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
-
-
 def _zone_shift(wrong: str, right: str, on: datetime) -> int:
     """Seconds to add to a time converted from zone wrong to make it converted
     from zone right."""
@@ -58,29 +49,6 @@ def _zone_shift(wrong: str, right: str, on: datetime) -> int:
     right_offset = on.replace(tzinfo=ZoneInfo(right)).utcoffset()
     assert wrong_offset is not None and right_offset is not None
     return int((wrong_offset - right_offset).total_seconds())
-
-
-def _shift_time(row: dict[str, str], seconds: int) -> None:
-    for col in _TIME_COLUMNS:
-        if row.get(col):
-            row[col] = _format(_seconds(row[col]) + seconds)
-
-
-def _remove_day_jumps(stop_times: list[dict[str, str]]) -> None:
-    """Take a day back out of a trip wherever consecutive stops are a day or
-    more apart."""
-    previous: int | None = None
-    for i, row in enumerate(stop_times):
-        times = [_seconds(row[c]) for c in _TIME_COLUMNS if row.get(c)]
-        if not times:
-            continue
-        if previous is not None:
-            days = (min(times) - previous) // _DAY_SECONDS
-            if days > 0:
-                for later in stop_times[i:]:
-                    _shift_time(later, -days * _DAY_SECONDS)
-                times = [t - days * _DAY_SECONDS for t in times]
-        previous = max(times)
 
 
 def _correct_stops(stops: Table) -> dict[str, int]:
@@ -114,6 +82,6 @@ def apply(feed: Feed, _previous: list[Feed]) -> None:
             continue
         stop_times.sort(key=lambda r: int(r["stop_sequence"]))
         for row in stop_times:
-            _shift_time(row, shifts.get(row["stop_id"], 0))
-        _remove_day_jumps(stop_times)
+            shift_times(row, shifts.get(row["stop_id"], 0))
+        remove_day_jumps(stop_times)
         log.info("retimed trip %s", trip_id)
