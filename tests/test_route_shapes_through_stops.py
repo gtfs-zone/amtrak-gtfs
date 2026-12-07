@@ -130,3 +130,26 @@ def test_reads_the_direction_past_a_join_at_an_angle():
         ("38.3", _ON),
         ("38.4", _ON),
     ]
+
+
+def test_routes_a_shape_turning_back_short_of_the_station():
+    # through turns back 440 m west of S
+    tip = ("38.2", "-121.985")
+    spike = [("38.0", _ON), ("38.1", _ON), ("38.19", _ON), tip]
+    spike += [("38.21", _ON), ("38.3", _ON), ("38.4", _ON)]
+    feed = _feed({"through": spike, "in": _IN, "out": _OUT}, {"t": ("through", "ASB")})
+    route_shapes_through_stops.apply(feed, [])
+    assert _points(feed, "through") == _ROUTED
+
+
+def test_leaves_a_shape_when_others_pass_nearly_as_far():
+    # through turns back 400 m west of S, in and out 250 m
+    spike = [("38.0", _ON), ("38.1", _ON), ("38.19", _ON), ("38.2", "-121.9846")]
+    spike += [("38.21", _ON), ("38.3", _ON), ("38.4", _ON)]
+    near = ("38.2", "-121.9829")
+    feed = _feed(
+        {"through": spike, "in": [*_IN[:-1], near], "out": [near, *_OUT[1:]]},
+        {"t": ("through", "ASB")},
+    )
+    route_shapes_through_stops.apply(feed, [])
+    assert _points(feed, "through") == spike

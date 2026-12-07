@@ -2,12 +2,14 @@
 
 A trip that reverses at a station (e.g. Keystone and Pennsylvanian trains at
 Philadelphia 30th Street, Surfliners at Los Angeles Union Station) can have a
-shape that cuts across the junction instead, missing the station by over
-_FAR. Such a stop gets a detour taken from shapes that do serve it: one that
-leaves this shape (within _JOIN, in the same direction) between the previous
-stop and the station and reaches the station within _NEAR, and one that runs
-from the station back onto this shape before the next stop. A routed shape
-passes its stops, so a rerun changes nothing.
+shape that cuts across the junction, or turns back short of the station
+(Vermonter and Valley Flyer at Springfield), missing it by over _FAR. Such a
+stop gets a detour taken from shapes that do serve it, passing it within _NEAR
+and at most half as far as this shape: one that leaves this shape (within
+_JOIN, in the same direction) between the previous stop and the station and
+reaches the station, and one that runs from the station back onto this shape
+before the next stop. A routed shape passes its stops, so a rerun changes
+nothing.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-_FAR = 500.0
+_FAR = 200.0
 _NEAR = 300.0
 _JOIN = 50.0
 # Most points walked along a shape from the station looking for a join
@@ -124,14 +126,20 @@ def _legs(
 
 
 def _detour(
-    lines: _Lines, shape_id: str, line: list[Point], lo: int, hi: int, stop: Point
+    lines: _Lines,
+    shape_id: str,
+    line: list[Point],
+    lo: int,
+    hi: int,
+    stop: Point,
+    dist: float,
 ) -> tuple[list[Point], str, str] | None:
-    """line with a detour through stop between segments lo and hi, and the
-    shapes the detour came from."""
+    """line, passing stop at dist, with a detour through stop between
+    segments lo and hi, and the shapes the detour came from."""
     grid = Grid(line)
     ins: list[tuple[int, list[Point], str]] = []
     outs: list[tuple[int, list[Point], str]] = []
-    for other_id, at in lines.near(stop, _NEAR):
+    for other_id, at in lines.near(stop, min(_NEAR, dist / 2)):
         if other_id == shape_id:
             continue
         for step in (-1, 1):
@@ -178,7 +186,7 @@ def _route(
         lo, at, hi = last - lo, last - at, last - hi
     if not lo <= at <= hi:
         return
-    found = _detour(lines, shape_id, line, lo, hi, stops[1])
+    found = _detour(lines, shape_id, line, lo, hi, stops[1], dist)
     if found is None:
         log.warning(
             "shape %s passes %.0f m from %s; no shape to route by",
