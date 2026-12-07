@@ -107,3 +107,26 @@ def test_needs_a_leg_from_each_side():
     )
     route_shapes_through_stops.apply(feed, [])
     assert _points(feed, "through") == _THROUGH
+
+
+def test_reads_the_direction_past_a_join_at_an_angle():
+    # in meets the line at 38.1505 heading north, steps to 38.1515, then runs
+    # south: the first step alone reads as leaving towards B
+    through = [(lat, _ON) for lat in ("38.0", "38.1", "38.15", "38.151", "38.152")]
+    through += [("38.3", _ON), ("38.4", _ON)]
+    angled = [("38.0", _ON), ("38.1", _ON), ("38.1515", _ON), ("38.1505", _ON)]
+    feed = _feed(
+        {"through": through, "in": [*angled, _STATION], "out": _OUT},
+        {"t": ("through", "ASB")},
+    )
+    route_shapes_through_stops.apply(feed, [])
+    assert _points(feed, "through") == [
+        ("38.0", _ON),
+        ("38.1", _ON),
+        ("38.15", _ON),
+        ("38.1505", _ON),
+        _STATION,
+        ("38.21", _ON),
+        ("38.3", _ON),
+        ("38.4", _ON),
+    ]

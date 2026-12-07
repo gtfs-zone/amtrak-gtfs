@@ -31,6 +31,8 @@ _NEAR = 300.0
 _JOIN = 50.0
 # Most points walked along a shape from the station looking for a join
 _REACH = 200
+# Most points followed along line past a join to tell its direction
+_FOLLOW = 10
 
 
 class _Lines:
@@ -96,7 +98,16 @@ def _legs(
         if joined is None:
             k = beyond
             continue
-        then = line.nearest(other[beyond], _JOIN, lo, hi)
+        # Direction from the last of up to _FOLLOW points still on line, as
+        # the first few can step back where other meets line at an angle
+        then = None
+        for n in range(beyond, beyond + step * _FOLLOW, step):
+            found = (
+                line.nearest(other[n], _JOIN, lo, hi) if 0 <= n < len(other) else None
+            )
+            if found is None:
+                break
+            then = found
         if then is None:
             return
         seg = hi if joined[1] == -1 else joined[1]
