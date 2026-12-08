@@ -1,5 +1,8 @@
-"""Correct stops whose upstream location or timezone is wrong, and the stop
-times a wrong timezone skewed.
+"""Correct stops whose upstream name, location or timezone is wrong, and the
+stop times a wrong timezone skewed.
+
+Stops sharing a stop_name get the station or state that tells them apart
+(three stations named "Boston"), from the stop_url station pages.
 
 Amtrak writes stop times in the agency timezone, converted from each stop's
 local time using stop_timezone. A stop with the wrong stop_timezone gets times
@@ -48,8 +51,47 @@ CORRECTIONS: dict[str, dict[str, tuple[str, str]]] = {
     },
     # Vancouver, WA: America/Vancouver is British Columbia, on UTC-7 all year
     "VAN": {
+        "stop_name": ("Vancouver", "Vancouver, WA"),
         "stop_timezone": ("America/Vancouver", "America/Los_Angeles"),
     },
+    # Stops sharing a stop_name upstream
+    "ADM": {"stop_name": ("Ardmore Amtrak Station", "Ardmore, OK")},
+    "ARD": {"stop_name": ("Ardmore Amtrak Station", "Ardmore, PA")},
+    "ARC": {"stop_name": ("Arcata", "Arcata Transit Center")},
+    "HSU": {"stop_name": ("Arcata", "Arcata Cal Poly Humboldt")},
+    "BBY": {"stop_name": ("Boston", "Boston Back Bay")},
+    "BON": {"stop_name": ("Boston", "Boston North Station")},
+    "BOS": {"stop_name": ("Boston", "Boston South Station")},
+    "BNC": {"stop_name": ("Burlington Amtrak Station", "Burlington, NC")},
+    "BRL": {"stop_name": ("Burlington Amtrak Station", "Burlington, IA")},
+    "CEN": {"stop_name": ("Centralia Amtrak Station", "Centralia, IL")},
+    "CTL": {"stop_name": ("Centralia Amtrak Station", "Centralia, WA")},
+    "GLE": {"stop_name": ("Gainesville Amtrak Station", "Gainesville, TX")},
+    "GNS": {"stop_name": ("Gainesville Amtrak Station", "Gainesville, GA")},
+    "JAN": {"stop_name": ("Jackson", "Jackson, MS")},
+    "JXN": {"stop_name": ("Jackson", "Jackson, MI")},
+    "LAF": {"stop_name": ("Lafayette Amtrak Station", "Lafayette, IN")},
+    "LFT": {"stop_name": ("Lafayette Amtrak Station", "Lafayette, LA")},
+    "LCN": {"stop_name": ("Lincoln Amtrak Station", "Lincoln, IL")},
+    "LNK": {"stop_name": ("Lincoln Amtrak Station", "Lincoln, NE")},
+    "LOH": {"stop_name": ("Los Alamos Amtrak Bus Stop", "Los Alamos White Rock")},
+    "LOS": {"stop_name": ("Los Alamos Amtrak Bus Stop", "Los Alamos Central")},
+    "MRY": {"stop_name": ("Monterey Amtrak Bus Stop", "Monterey Transit Plaza")},
+    "MYA": {"stop_name": ("Monterey Amtrak Bus Stop", "Monterey Bay Aquarium")},
+    "MYH": {"stop_name": ("Monterey Amtrak Bus Stop", "Monterey Hyatt Regency")},
+    "MYM": {"stop_name": ("Monterey Amtrak Bus Stop", "Monterey Calle Principal")},
+    "MYT": {"stop_name": ("Monterey Amtrak Bus Stop", "Monterey Fremont Street")},
+    "NHV": {"stop_name": ("New Haven", "New Haven Union Station")},
+    "STS": {"stop_name": ("New Haven", "New Haven State Street")},
+    "PDX": {"stop_name": ("Portland", "Portland, OR")},
+    "POR": {"stop_name": ("Portland", "Portland, ME")},
+    "PNT": {"stop_name": ("Pontiac Amtrak Station", "Pontiac, MI")},
+    "PON": {"stop_name": ("Pontiac Amtrak Station", "Pontiac, IL")},
+    "SKN": {"stop_name": ("Stockton", "Stockton San Joaquin Street")},
+    "SKT": {"stop_name": ("Stockton", "Stockton Cabral")},
+    "SPG": {"stop_name": ("Springfield", "Springfield, MA")},
+    "SPI": {"stop_name": ("Springfield", "Springfield, IL")},
+    "VAC": {"stop_name": ("Vancouver", "Vancouver, BC")},
 }
 
 

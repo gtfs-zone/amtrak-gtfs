@@ -103,3 +103,24 @@ def test_vancouver_wa_moves_to_pacific_and_loses_the_day_jump():
         ("10:01:00", "10:03:00"),
         ("10:36:00", "10:38:00"),
     ]
+
+
+def test_names_stops_sharing_a_name_apart():
+    rows = [
+        ["BBY", "Boston", "America/New_York", "42.3", "-71.1"],
+        ["BOS", "Boston", "America/New_York", "42.4", "-71.1"],
+        ["BON", "Boston North", "America/New_York", "42.4", "-71.1"],
+    ]
+    feed = Feed(
+        {
+            "stops.txt": Table(
+                list(_STOP_COLS), [dict(zip(_STOP_COLS, r, strict=True)) for r in rows]
+            ),
+        }
+    )
+    fix_stops.apply(feed, [])
+    assert [_stop(feed, s)["stop_name"] for s in ("BBY", "BOS", "BON")] == [
+        "Boston Back Bay",
+        "Boston South Station",
+        "Boston North",
+    ]
