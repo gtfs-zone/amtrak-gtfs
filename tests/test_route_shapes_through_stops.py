@@ -153,3 +153,30 @@ def test_leaves_a_shape_when_others_pass_nearly_as_far():
     )
     route_shapes_through_stops.apply(feed, [])
     assert _points(feed, "through") == spike
+
+
+def test_starts_a_shape_at_its_first_stop():
+    # through starts south of A and passes S on the line; out leaves S for it
+    start = [("37.9", _ON), *_THROUGH[2:]]
+    feed = _feed({"through": start, "out": _OUT}, {"t": ("through", "SB")})
+    route_shapes_through_stops.apply(feed, [])
+    assert _points(feed, "through") == [
+        _STATION,
+        ("38.21", _ON),
+        ("38.3", _ON),
+        ("38.4", _ON),
+    ]
+    route_shapes_through_stops.apply(feed, [])
+    assert _points(feed, "through")[0] == _STATION
+
+
+def test_ends_a_shape_at_its_last_stop_not_past_it():
+    # in runs east through S, between two points; through is cut at S
+    past = [*_IN[:-1], ("38.2", "-121.99"), ("38.2", "-121.97")]
+    feed = _feed({"through": _THROUGH, "in": past}, {"t": ("through", "AS")})
+    route_shapes_through_stops.apply(feed, [])
+    assert _points(feed, "through") == [
+        *_IN[:-1],
+        ("38.2", "-121.99"),
+        ("38.200000", "-121.980000"),
+    ]

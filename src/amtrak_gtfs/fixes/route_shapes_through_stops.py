@@ -8,8 +8,11 @@ stop gets a detour taken from shapes that do serve it, passing it within _NEAR
 and at most half as far as this shape: one that leaves this shape (within
 _JOIN, in the same direction) between the previous stop and the station and
 reaches the station, and one that runs from the station back onto this shape
-before the next stop. A routed shape passes its stops, so a rerun changes
-nothing.
+before the next stop. A trip's first stop gets only the leg out of the
+station, replacing the shape before it joins (Texas Eagle through cars at Los
+Angeles, whose shape starts 3.3 km south and passes the station on the river),
+and its last stop only the leg in, replacing the shape after it leaves. A
+routed shape passes its stops, so a rerun changes nothing.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from amtrak_gtfs import shapes as geo
-from amtrak_gtfs.shapes import Grid, nearest
+from amtrak_gtfs.shapes import Grid, nearest, project
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -133,12 +136,18 @@ def _detour(
     hi: int,
     stop: Point,
     dist: float,
+    ends: tuple[bool, bool],
 ) -> tuple[list[Point], str, str] | None:
     """line, passing stop at dist, with a detour through stop between
-    segments lo and hi, and the shapes the detour came from."""
+    segments lo and hi, and the shapes the detour came from. ends says
+    whether stop is the first or the last: line before (after) the detour is
+    then dropped."""
     grid = Grid(line)
-    ins: list[tuple[int, list[Point], str]] = []
-    outs: list[tuple[int, list[Point], str]] = []
+    # An empty leg before the first point (after the last) keeps none of line
+    ins: list[tuple[int, list[Point], str]] = [(-1, [], "")] if ends[0] else []
+    outs: list[tuple[int, list[Point], str]] = (
+        [(len(line) - 1, [], "")] if ends[1] else []
+    )
     for other_id, at in lines.near(stop, min(_NEAR, dist / 2)):
         if other_id == shape_id:
             continue
@@ -146,6 +155,14 @@ def _detour(
             for inbound, seg, piece in _legs(
                 grid, lo, hi, lines.lines[other_id], at, step
             ):
+                # A trip has no leg in to its first stop or out of its last
+                if ends[0] if inbound else ends[1]:
+                    continue
+                # and starts or ends at the station, not past it
+                if inbound and ends[1]:
+                    piece = [*piece[:-1], project(stop, piece[-2], piece[-1])]
+                if not inbound and ends[0]:
+                    piece = [project(stop, piece[0], piece[1]), *piece[1:]]
                 (ins if inbound else outs).append((seg, piece, other_id))
     best = None
     for i, piece_in, from_in in ins:
@@ -163,32 +180,45 @@ def _detour(
 
 
 def _route(
-    lines: _Lines, shape_id: str, stops: list[Point], ids: tuple[str, str, str]
+    lines: _Lines,
+    shape_id: str,
+    stops: list[Point | None],
+    ids: tuple[str, str, str],
 ) -> None:
-    """Route shape_id through the middle of three consecutive stops if it
-    passes over _FAR from it."""
+    """Route shape_id through the middle of three consecutive stops (the
+    first or last missing at the ends of a trip) if it passes over _FAR from
+    it."""
     line = lines.lines[shape_id]
     grid = lines.grid(shape_id)
-    if grid.nearest(stops[1], _FAR) is not None:
+    stop = stops[1]
+    if (
+        stop is None
+        or stops[0] is stops[2] is None
+        or grid.nearest(stop, _FAR) is not None
+    ):
         return
-    dist, at = nearest(stops[1], line)
+    dist, at = nearest(stop, line)
     last = len(line) - 2
     if at == -1:
         return
     lo, hi = (
-        last if found == -1 else found
-        for found in (nearest(stops[0], line)[1], nearest(stops[2], line)[1])
+        at if s is None else last if (found := nearest(s, line)[1]) == -1 else found
+        for s in (stops[0], stops[2])
     )
     # A shape drawn against its trips' direction is routed reversed
     backwards = lo > hi
     if backwards:
         line = line[::-1]
         lo, at, hi = last - lo, last - at, last - hi
+    ends = (stops[0] is None, stops[2] is None)
+    lo = 0 if ends[0] else lo
+    hi = last if ends[1] else hi
     if not lo <= at <= hi:
         return
-    found = _detour(lines, shape_id, line, lo, hi, stops[1], dist)
+    found = _detour(lines, shape_id, line, lo, hi, stop, dist, ends)
     if found is None:
-        log.warning(
+        # A terminal track a few hundred metres off is not worth a warning
+        (log.debug if any(ends) else log.warning)(
             "shape %s passes %.0f m from %s; no shape to route by",
             shape_id,
             dist,
@@ -198,11 +228,10 @@ def _route(
     routed, from_in, from_out = found
     lines.set(shape_id, routed[::-1] if backwards else routed)
     log.info(
-        "shape %s routed through %s by shapes %s and %s",
+        "shape %s routed through %s by shapes %s",
         shape_id,
         ids[1],
-        from_in,
-        from_out,
+        " and ".join(s for s in (from_in, from_out) if s),
     )
 
 
@@ -214,9 +243,10 @@ def apply(feed: Feed, _previous: list[Feed]) -> None:
     for shape_id, stop_patterns in shapes.patterns.items():
         triples = set()
         for stop_ids in stop_patterns:
-            known = [s for s in stop_ids if s in shapes.positions]
+            # "" stands for no stop before the first or after the last
+            known = ["", *(s for s in stop_ids if s in shapes.positions), ""]
             triples.update(zip(known, known[1:], known[2:], strict=False))
         for ids in sorted(triples):
-            stops = [shapes.positions[s] for s in ids]
+            stops = [shapes.positions.get(s) for s in ids]
             _route(lines, shape_id, stops, ids)
     geo.write(feed, shapes, lines.changed)

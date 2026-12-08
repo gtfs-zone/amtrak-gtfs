@@ -28,6 +28,16 @@ def xy(p: Point, origin: Point) -> tuple[float, float]:
     )
 
 
+def project(p: Point, a: Point, b: Point) -> Point:
+    """The point of segment a-b nearest p."""
+    ax, ay = xy(a, p)
+    bx, by = xy(b, p)
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / length))
+    return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+
+
 def nearest(
     p: Point, line: list[Point], segments: Iterable[int] | None = None
 ) -> tuple[float, int]:
@@ -99,7 +109,8 @@ class Shapes:
     # shape_id -> stop_id sequences of the trips using it
     patterns: dict[str, set[tuple[str, ...]]]
     positions: dict[str, Point]
-    # point -> its upstream (lat, lon) text
+    # point -> its upstream (lat, lon) text; new points are written to 6
+    # decimals
     text: dict[Point, tuple[str, str]]
 
 
@@ -162,10 +173,11 @@ def write(feed: Feed, shapes: Shapes, changed: set[str]) -> None:
             out += [
                 {
                     "shape_id": shape_id,
-                    "shape_pt_lat": shapes.text[p][0],
-                    "shape_pt_lon": shapes.text[p][1],
+                    "shape_pt_lat": lat,
+                    "shape_pt_lon": lon,
                     "shape_pt_sequence": str(i),
                 }
                 for i, p in enumerate(shapes.lines[shape_id], 1)
+                for lat, lon in [shapes.text.get(p) or (f"{p[0]:.6f}", f"{p[1]:.6f}")]
             ]
     table.rows = out
