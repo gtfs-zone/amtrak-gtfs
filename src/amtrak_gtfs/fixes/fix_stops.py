@@ -49,6 +49,12 @@ CORRECTIONS: dict[str, dict[str, tuple[str, str]]] = {
         "stop_lat": ("40.696618", "40.704415"),
         "stop_lon": ("-74.18229", "-74.190717"),
     },
+    # Martin State Airport: the MARC platforms on the Northeast Corridor, not
+    # the airport 1 km south-west
+    "MSA": {
+        "stop_lat": ("39.33012395", "39.338416"),
+        "stop_lon": ("-76.42143326", "-76.419485"),
+    },
     # Vancouver, WA: America/Vancouver is British Columbia, on UTC-7 all year
     "VAN": {
         "stop_name": ("Vancouver", "Vancouver, WA"),
