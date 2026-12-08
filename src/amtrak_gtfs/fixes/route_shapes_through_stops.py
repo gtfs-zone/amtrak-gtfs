@@ -21,7 +21,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from amtrak_gtfs import shapes as geo
-from amtrak_gtfs.shapes import Grid, nearest, project
+from amtrak_gtfs.shapes import Grid, Lines, nearest, project
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -38,53 +38,6 @@ _JOIN = 50.0
 _REACH = 200
 # Most points followed along line past a join to tell its direction
 _FOLLOW = 10
-
-
-class _Lines:
-    """Shapes with their grids and bounding boxes, built when first needed."""
-
-    def __init__(self, lines: dict[str, list[Point]]) -> None:
-        self.lines = lines
-        self._grids: dict[str, Grid] = {}
-        self.changed: set[str] = set()
-        self.boxes = {
-            k: (
-                min(p[0] for p in v),
-                max(p[0] for p in v),
-                min(p[1] for p in v),
-                max(p[1] for p in v),
-            )
-            for k, v in lines.items()
-            if v
-        }
-
-    def grid(self, shape_id: str) -> Grid:
-        if shape_id not in self._grids:
-            self._grids[shape_id] = Grid(self.lines[shape_id])
-        return self._grids[shape_id]
-
-    def set(self, shape_id: str, line: list[Point]) -> None:
-        self.lines[shape_id] = line
-        self._grids.pop(shape_id, None)
-        self.changed.add(shape_id)
-
-    def near(self, p: Point, radius: float) -> Iterator[tuple[str, int]]:
-        """Unchanged shapes passing within radius of p, with the segment
-        nearest it."""
-        # Degrees covering radius up to about 60 degrees latitude
-        margin = radius / 55_000
-        for shape_id, (lat0, lat1, lon0, lon1) in self.boxes.items():
-            if shape_id in self.changed:
-                continue
-            if not (
-                lat0 - margin <= p[0] <= lat1 + margin
-                and lon0 - margin <= p[1] <= lon1 + margin
-            ):
-                continue
-            found = self.grid(shape_id).nearest(p, radius)
-            if found:
-                line = self.lines[shape_id]
-                yield shape_id, len(line) - 2 if found[1] == -1 else found[1]
 
 
 def _legs(
@@ -129,7 +82,7 @@ def _legs(
 
 
 def _detour(
-    lines: _Lines,
+    lines: Lines,
     shape_id: str,
     line: list[Point],
     lo: int,
@@ -180,7 +133,7 @@ def _detour(
 
 
 def _route(
-    lines: _Lines,
+    lines: Lines,
     shape_id: str,
     stops: list[Point | None],
     ids: tuple[str, str, str],
@@ -239,7 +192,7 @@ def apply(feed: Feed, _previous: list[Feed]) -> None:
     shapes = geo.read(feed)
     if shapes is None:
         return
-    lines = _Lines(shapes.lines)
+    lines = Lines(shapes.lines)
     for shape_id, stop_patterns in shapes.patterns.items():
         triples = set()
         for stop_ids in stop_patterns:

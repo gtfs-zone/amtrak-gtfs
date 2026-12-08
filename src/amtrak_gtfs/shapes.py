@@ -102,6 +102,53 @@ def _cells(
             yield y, x
 
 
+class Lines:
+    """Shapes with their grids and bounding boxes, built when first needed."""
+
+    def __init__(self, lines: dict[str, list[Point]]) -> None:
+        self.lines = lines
+        self._grids: dict[str, Grid] = {}
+        self.changed: set[str] = set()
+        self.boxes = {
+            k: (
+                min(p[0] for p in v),
+                max(p[0] for p in v),
+                min(p[1] for p in v),
+                max(p[1] for p in v),
+            )
+            for k, v in lines.items()
+            if v
+        }
+
+    def grid(self, shape_id: str) -> Grid:
+        if shape_id not in self._grids:
+            self._grids[shape_id] = Grid(self.lines[shape_id])
+        return self._grids[shape_id]
+
+    def set(self, shape_id: str, line: list[Point]) -> None:
+        self.lines[shape_id] = line
+        self._grids.pop(shape_id, None)
+        self.changed.add(shape_id)
+
+    def near(self, p: Point, radius: float) -> Iterator[tuple[str, int]]:
+        """Unchanged shapes passing within radius of p, with the segment
+        nearest it."""
+        # Degrees covering radius up to about 60 degrees latitude
+        margin = radius / 55_000
+        for shape_id, (lat0, lat1, lon0, lon1) in self.boxes.items():
+            if shape_id in self.changed:
+                continue
+            if not (
+                lat0 - margin <= p[0] <= lat1 + margin
+                and lon0 - margin <= p[1] <= lon1 + margin
+            ):
+                continue
+            found = self.grid(shape_id).nearest(p, radius)
+            if found:
+                line = self.lines[shape_id]
+                yield shape_id, len(line) - 2 if found[1] == -1 else found[1]
+
+
 @dataclass
 class Shapes:
     # shape_id -> points in sequence order
