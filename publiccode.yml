@@ -1,0 +1,45 @@
+publiccodeYmlVersion: "0.4"
+
+name: GTFS.zone Amtrak GTFS
+url: "https://github.com/gtfs-zone/amtrak-gtfs"
+
+platforms:
+  - linux
+
+categories:
+  - data-collection
+
+developmentStatus: development
+
+softwareType: "standalone/other"
+
+description:
+  en:
+    shortDescription: >
+      Amtrak's published GTFS, mirrored and repaired.
+    longDescription: >
+      Mirrors Amtrak's published GTFS Schedule feed every three hours, keeps
+      each release in git history, applies repairs such as a calendar backfill
+      so long-distance trains keep their service on the day they left, checks
+      the result with the MobilityData validator and publishes the zip and
+      the validator reports on GitHub Pages. Amtrak's ids are kept, so
+      realtime data keyed to them matches the feed.
+    features:
+      - Mirror of Amtrak's GTFS with history of every release
+      - Ordered repair steps, each tested
+      - Validator gate against the upstream feed
+      - Published zip and validator reports
+
+legal:
+  license: AGPL-3.0-or-later
+
+maintenance:
+  type: community
+  contacts:
+    - name: Max Katz-Christy
+      email: maxkatzchristy@gmail.com
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - en
