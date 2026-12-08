@@ -13,6 +13,7 @@ from . import (
     fix_no_dst_stops,
     fix_stop_times,
     fix_stops,
+    reverse_backwards_shapes,
     route_shapes_through_stops,
 )
 
@@ -27,6 +28,7 @@ STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("fix_no_dst_stops", fix_no_dst_stops.apply),
     ("fix_dst_change_times", fix_dst_change_times.apply),
     ("fix_stop_times", fix_stop_times.apply),
+    ("reverse_backwards_shapes", reverse_backwards_shapes.apply),
     ("extend_short_shapes", extend_short_shapes.apply),
     ("route_shapes_through_stops", route_shapes_through_stops.apply),
     ("backfill_calendar", backfill_calendar.apply),
