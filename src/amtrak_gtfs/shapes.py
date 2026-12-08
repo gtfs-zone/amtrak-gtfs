@@ -205,7 +205,8 @@ def read(feed: Feed) -> Shapes | None:
 
 
 def write(feed: Feed, shapes: Shapes, changed: set[str]) -> None:
-    """Rewrite the changed shapes where their first row was."""
+    """Rewrite the changed shapes where their first row was, and append new
+    ones in shape_id order."""
     if not changed:
         return
     table = feed.tables["shapes.txt"]
@@ -217,14 +218,20 @@ def write(feed: Feed, shapes: Shapes, changed: set[str]) -> None:
             out.append(row)
         elif shape_id not in written:
             written.add(shape_id)
-            out += [
-                {
-                    "shape_id": shape_id,
-                    "shape_pt_lat": lat,
-                    "shape_pt_lon": lon,
-                    "shape_pt_sequence": str(i),
-                }
-                for i, p in enumerate(shapes.lines[shape_id], 1)
-                for lat, lon in [shapes.text.get(p) or (f"{p[0]:.6f}", f"{p[1]:.6f}")]
-            ]
+            out += _rows(shapes, shape_id)
+    for shape_id in sorted(changed - written):
+        out += _rows(shapes, shape_id)
     table.rows = out
+
+
+def _rows(shapes: Shapes, shape_id: str) -> list[dict[str, str]]:
+    return [
+        {
+            "shape_id": shape_id,
+            "shape_pt_lat": lat,
+            "shape_pt_lon": lon,
+            "shape_pt_sequence": str(i),
+        }
+        for i, p in enumerate(shapes.lines[shape_id], 1)
+        for lat, lon in [shapes.text.get(p) or (f"{p[0]:.6f}", f"{p[1]:.6f}")]
+    ]

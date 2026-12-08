@@ -17,6 +17,7 @@ from . import (
     fix_stops,
     reverse_backwards_shapes,
     route_shapes_through_stops,
+    stitch_missing_shapes,
 )
 
 if TYPE_CHECKING:
@@ -33,6 +34,7 @@ STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("reverse_backwards_shapes", reverse_backwards_shapes.apply),
     ("extend_short_shapes", extend_short_shapes.apply),
     ("route_shapes_through_stops", route_shapes_through_stops.apply),
+    ("stitch_missing_shapes", stitch_missing_shapes.apply),
     ("clear_agency_route_urls", clear_agency_route_urls.apply),
     ("backfill_calendar", backfill_calendar.apply),
     ("drop_expired_services", drop_expired_services.apply),
