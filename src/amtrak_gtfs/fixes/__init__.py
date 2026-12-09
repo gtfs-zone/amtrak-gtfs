@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from . import (
     backfill_calendar,
     clear_agency_route_urls,
+    cut_through_cars,
     drop_duplicate_trains,
     drop_expired_services,
     extend_short_shapes,
@@ -47,6 +48,7 @@ STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("backfill_calendar", backfill_calendar.apply),
     ("drop_duplicate_trains", drop_duplicate_trains.apply),
     ("drop_expired_services", drop_expired_services.apply),
+    ("cut_through_cars", cut_through_cars.apply),
     ("stable_ids", stable_ids.apply),
     ("feed_info", feed_info.apply),
 ]

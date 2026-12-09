@@ -25,6 +25,13 @@ Every other ID is this feed's own (see Stable IDs below).
   so a long-distance train that left before that day has no active service on
   its service date. Services starting on the feed's first date are moved back
   by the longest trip's span in days, keeping their weekday pattern.
+- **Through cars**: Amtrak lists through cars as trains repeating their main
+  train's stops (27 runs every stop of 7 from Chicago to Spokane). Here they
+  run only on their own section (27 Spokane to Portland, 28, 448/449, 1027/1028),
+  linked to the main train at the split or join by a `transfers.txt` row
+  with transfer_type 4. 421 and 422 (Chicago to Los Angeles on the Texas Eagle
+  and the Sunset Limited) have no section of their own and are removed;
+  transfers link 21 to 1 and 2 to 22 at San Antonio instead.
 - **Stable IDs**: Amtrak renumbers trips, routes and services between
   releases. Here agency, route, service, shape and trip IDs are
   `<label>-<8 hex digits>`, the digits a hash of the row and what it refers
