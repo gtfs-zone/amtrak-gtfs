@@ -32,6 +32,10 @@ Every other ID is this feed's own (see Stable IDs below).
   with transfer_type 4. 421 and 422 (Chicago to Los Angeles on the Texas Eagle
   and the Sunset Limited) have no section of their own and are removed;
   transfers link 21 to 1 and 2 to 22 at San Antonio instead.
+- **Bus lines**: Amtrak files each Thruway operator's buses under one route
+  named "Amtrak Thruway Connecting Service" (one of them runs from Seattle to
+  Fort Myers). Here each is split into lines by stop pattern, named by their
+  end stops ("Bakersfield - Los Angeles"), with the old name as route_desc.
 - **Stable IDs**: Amtrak renumbers trips, routes and services between
   releases. Here agency, route, service, shape and trip IDs are
   `<label>-<8 hex digits>`, the digits a hash of the row and what it refers
