@@ -1,5 +1,6 @@
 """`amtrak-gtfs fetch` mirrors Amtrak's zip into upstream/; `reference` stores
-what later fixes need from it; `build` writes the repaired zip."""
+what later fixes need from it; `route` routes new bus legs and rail detours
+into reference/; `build` writes the repaired zip."""
 
 from __future__ import annotations
 
@@ -12,7 +13,12 @@ import zipfile
 from pathlib import Path
 
 from amtrak_gtfs.feed import Feed, history
-from amtrak_gtfs.fixes import STEPS, fix_no_dst_stops
+from amtrak_gtfs.fixes import (
+    STEPS,
+    fix_no_dst_stops,
+    route_bus_shapes,
+    route_shapes_on_rail,
+)
 
 UPSTREAM_URL = "https://content.amtrak.com/content/gtfs/GTFS.zip"
 
@@ -36,7 +42,8 @@ def fetch(url: str, dest: Path) -> None:
     log.info("fetched %d files from %s", len(names), url)
 
 
-def build(src: Path, out: Path, history_count: int) -> None:
+def _fixed(src: Path, history_count: int) -> Feed:
+    """The feed in src with every fix step applied."""
     feed = Feed.read_dir(src)
     previous = history(os.path.relpath(src), feed, history_count)
     log.info(
@@ -46,7 +53,11 @@ def build(src: Path, out: Path, history_count: int) -> None:
     for name, step in STEPS:
         step(feed, previous)
         log.info("applied %s", name)
-    feed.write_zip(out)
+    return feed
+
+
+def build(src: Path, out: Path, history_count: int) -> None:
+    _fixed(src, history_count).write_zip(out)
     log.info("wrote %s", out)
 
 
@@ -62,19 +73,29 @@ def main() -> None:
     )
     p_ref.add_argument("--src", type=Path, default=Path("upstream"))
     p_ref.add_argument("--out", type=Path, default=fix_no_dst_stops.REFERENCE)
+    p_route = sub.add_parser(
+        "route",
+        help="route new bus legs on OSM roads and rail detours on OSM tracks",
+    )
+    p_route.add_argument("--src", type=Path, default=Path("upstream"))
     p_build = sub.add_parser("build", help="apply the fix steps and write the zip")
     p_build.add_argument("--src", type=Path, default=Path("upstream"))
     p_build.add_argument("--out", type=Path, default=Path("dist/amtrak_gtfs.zip"))
-    p_build.add_argument(
-        "--history",
-        type=int,
-        default=7,
-        help="earlier upstream versions to read from git for gap filling",
-    )
+    for p in (p_route, p_build):
+        p.add_argument(
+            "--history",
+            type=int,
+            default=7,
+            help="earlier upstream versions to read from git for gap filling",
+        )
     args = parser.parse_args()
     if args.cmd == "fetch":
         fetch(args.url, args.dest)
     elif args.cmd == "reference":
         fix_no_dst_stops.update_reference(Feed.read_dir(args.src), args.out)
+    elif args.cmd == "route":
+        feed = _fixed(args.src, args.history)
+        route_bus_shapes.update_reference(feed)
+        route_shapes_on_rail.update_reference(feed)
     else:
         build(args.src, args.out, args.history)

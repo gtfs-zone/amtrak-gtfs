@@ -7,6 +7,8 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from amtrak_gtfs.feed import Table
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
@@ -15,6 +17,12 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 _EARTH = 6_371_000.0
+_PRECISION = 1e6
+_ATTRIBUTION = {
+    "organization_name": "OpenStreetMap contributors",
+    "is_producer": "1",
+    "attribution_url": "https://www.openstreetmap.org/copyright",
+}
 
 Point = tuple[float, float]
 
@@ -235,3 +243,78 @@ def _rows(shapes: Shapes, shape_id: str) -> list[dict[str, str]]:
         for i, p in enumerate(shapes.lines[shape_id], 1)
         for lat, lon in [shapes.text.get(p) or (f"{p[0]:.6f}", f"{p[1]:.6f}")]
     ]
+
+
+def encode(line: list[Point]) -> str:
+    """line as a Google encoded polyline with 6 decimals."""
+    out: list[str] = []
+    prev = (0, 0)
+    for p in line:
+        cur = (round(p[0] * _PRECISION), round(p[1] * _PRECISION))
+        for d in (cur[0] - prev[0], cur[1] - prev[1]):
+            v = ~(d << 1) if d < 0 else d << 1
+            while v >= 0x20:
+                out.append(chr((0x20 | (v & 0x1F)) + 63))
+                v >>= 5
+            out.append(chr(v + 63))
+        prev = cur
+    return "".join(out)
+
+
+def decode(text: str) -> list[Point]:
+    """The points of a Google encoded polyline with 6 decimals."""
+    line: list[Point] = []
+    values: list[int] = []
+    i = 0
+    lat = lon = 0
+    while i < len(text):
+        shift = v = 0
+        while True:
+            b = ord(text[i]) - 63
+            i += 1
+            v |= (b & 0x1F) << shift
+            shift += 5
+            if b < 0x20:
+                break
+        values.append(~(v >> 1) if v & 1 else v >> 1)
+        if len(values) == 2:
+            lat += values[0]
+            lon += values[1]
+            line.append((lat / _PRECISION, lon / _PRECISION))
+            values = []
+    return line
+
+
+def simplify(line: list[Point], tolerance: float) -> list[Point]:
+    """line without the points within tolerance metres of the line through
+    the ones kept (Douglas-Peucker)."""
+    if len(line) < 3:
+        return list(line)
+    keep = [False] * len(line)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(line) - 1)]
+    while stack:
+        a, b = stack.pop()
+        far, at = 0.0, -1
+        for i in range(a + 1, b):
+            d = math.hypot(*xy(project(line[i], line[a], line[b]), line[i]))
+            if d > far:
+                far, at = d, i
+        if far > tolerance:
+            keep[at] = True
+            stack += [(a, at), (at, b)]
+    return [p for p, k in zip(line, keep, strict=True) if k]
+
+
+def attribute_osm(feed: Feed) -> None:
+    """Add an OpenStreetMap row to feed's attributions.txt, once."""
+    table = feed.tables.setdefault("attributions.txt", Table(list(_ATTRIBUTION), []))
+    if any(
+        r.get("organization_name") == _ATTRIBUTION["organization_name"]
+        for r in table.rows
+    ):
+        return
+    for column in _ATTRIBUTION:
+        if column not in table.columns:
+            table.columns.append(column)
+    table.rows.append(dict(_ATTRIBUTION))

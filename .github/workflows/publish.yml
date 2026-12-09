@@ -1,9 +1,11 @@
 name: Publish
 
-# Mirrors Amtrak's zip into upstream/ and updates reference/ from it (both
-# committed when they change), applies the fix steps, validates upstream and
-# output with the MobilityData validator and deploys the output zip to GitHub
-# Pages. Fails if the fixes add errors that upstream does not have.
+# Mirrors Amtrak's zip into upstream/ and updates reference/ from it, routing
+# new bus legs with the public OSRM server and rail detours on OSM tracks from
+# Overpass (both committed when they change),
+# applies the fix steps, validates upstream and output with the MobilityData
+# validator and deploys the output zip to GitHub Pages. Fails if the fixes add
+# errors that upstream does not have.
 
 on:
   schedule:
@@ -45,6 +47,7 @@ jobs:
         run: |
           uv run amtrak-gtfs fetch
           uv run amtrak-gtfs reference
+          uv run amtrak-gtfs route
 
       - name: Commit upstream
         run: |
