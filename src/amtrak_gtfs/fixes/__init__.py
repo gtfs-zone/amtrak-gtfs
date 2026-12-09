@@ -15,6 +15,7 @@ from . import (
     fix_no_dst_stops,
     fix_stop_times,
     fix_stops,
+    move_stray_trips,
     reverse_backwards_shapes,
     route_shapes_through_stops,
     stitch_missing_shapes,
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("fill_schedule_gaps", fill_schedule_gaps.apply),
     ("fix_stops", fix_stops.apply),
+    ("move_stray_trips", move_stray_trips.apply),
     ("fix_no_dst_stops", fix_no_dst_stops.apply),
     ("fix_dst_change_times", fix_dst_change_times.apply),
     ("fix_stop_times", fix_stop_times.apply),
