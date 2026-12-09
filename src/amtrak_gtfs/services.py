@@ -69,6 +69,23 @@ class Services:
             and row[_WEEKDAYS[d.weekday()]] == "1"
         )
 
+    def dates(self, service_id: str) -> set[date]:
+        """Every date the service runs on."""
+        result: set[date] = set()
+        row = self._calendar.get(service_id)
+        if row is not None:
+            d, end = parse_date(row["start_date"]), parse_date(row["end_date"])
+            while d <= end:
+                if row[_WEEKDAYS[d.weekday()]] == "1":
+                    result.add(d)
+                d += timedelta(days=1)
+        for yyyymmdd, exception in self._exceptions.get(service_id, {}).items():
+            if exception == "1":
+                result.add(parse_date(yyyymmdd))
+            else:
+                result.discard(parse_date(yyyymmdd))
+        return result
+
     def first_active(self, service_id: str, lo: date, hi: date) -> date | None:
         """The first date in [lo, hi] the service runs on, if any."""
         d = lo
