@@ -21,6 +21,7 @@ from . import (
     route_bus_shapes,
     route_shapes_on_rail,
     route_shapes_through_stops,
+    stable_ids,
     stitch_missing_shapes,
 )
 
@@ -46,5 +47,6 @@ STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("backfill_calendar", backfill_calendar.apply),
     ("drop_duplicate_trains", drop_duplicate_trains.apply),
     ("drop_expired_services", drop_expired_services.apply),
+    ("stable_ids", stable_ids.apply),
     ("feed_info", feed_info.apply),
 ]

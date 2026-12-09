@@ -9,8 +9,9 @@ https://gtfs-zone.github.io/amtrak-gtfs/amtrak_gtfs.zip
 Validator reports for the upstream feed and this one are at
 `validation/upstream.html` and `validation/output.html` next to the zip.
 
-trip_ids, route_ids and stop_ids are Amtrak's, so realtime data keyed to
-Amtrak's IDs (rt.gtfs.zone/amtrak) matches this feed.
+stop_ids (station codes) and trip_short_names (train numbers) are Amtrak's,
+so realtime data matched on them (rt.gtfs.zone/amtrak) matches this feed.
+Every other ID is this feed's own (see Stable IDs below).
 
 ## Changes from upstream
 
@@ -24,6 +25,13 @@ Amtrak's IDs (rt.gtfs.zone/amtrak) matches this feed.
   so a long-distance train that left before that day has no active service on
   its service date. Services starting on the feed's first date are moved back
   by the longest trip's span in days, keeping their weekday pattern.
+- **Stable IDs**: Amtrak renumbers trips, routes and services between
+  releases. Here agency, route, service, shape and trip IDs are
+  `<label>-<8 hex digits>`, the digits a hash of the row and what it refers
+  to (stop_times for a trip, calendar_dates for a service, points for a
+  shape), so an ID stays the same while its content does. Labels: agency or
+  route name, service start-end date, shape end stops, train number
+  (`171-1a2b3c4d`).
 
 ## How it works
 

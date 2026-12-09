@@ -20,8 +20,9 @@ scripts/check.sh           # lint, dead code, tests
   Upstream is replaced every few hours, so a fix must be a rerunnable
   transformation, never a hand edit of `upstream/`.
 - Keep `trip_short_name` (train number) and `stop_id` (station code) as
-  Amtrak's: rt-pollers matches live trains and stops on them. Other IDs may
-  change.
+  Amtrak's: rt-pollers matches live trains and stops on them. Every other ID
+  is rewritten by `stable_ids` (last step before `feed_info`) as
+  `<label>-<hash of the content>`, so earlier fixes may name new rows freely.
 - `upstream/` is never edited by hand; the workflow commits it.
 - Each fix is a candidate cleaning tool for the editor: add what it does,
   generalised beyond Amtrak, under "Cleanup rows" in
