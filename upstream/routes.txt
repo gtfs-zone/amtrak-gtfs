@@ -60,6 +60,5 @@ route_id,agency_id,route_short_name,route_long_name,route_type,route_url,route_c
 42991,51,,Borealis,2,http://www.amtrak.com,CAE4F1,000000
 42994,51,,Floridian,2,http://www.amtrak.com,CAE4F1,000000
 42996,51,,Amtrak Mardi Gras Service,2,http://www.amtrak.com,CAE4F1,000000
-42999,157,,Temporary Substitute Service for Train,3,http://www.amtrak.com,CAE4F1,000000
 43000,1240,,Temporary Substitute Service for Train,3,http://www.amtrak.com,CAE4F1,000000
 43001,1241,,Amtrak Thruway Connecting Service,3,http://www.amtrak.com,CAE4F1,000000
