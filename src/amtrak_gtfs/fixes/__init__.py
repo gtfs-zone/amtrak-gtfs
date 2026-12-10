@@ -19,6 +19,7 @@ from . import (
     fix_no_dst_stops,
     fix_stop_times,
     fix_stops,
+    group_stations,
     merge_partner_trips,
     move_stray_trips,
     name_routes,
@@ -59,6 +60,7 @@ STEPS: list[tuple[str, Callable[[Feed, list[Feed]], None]]] = [
     ("split_bus_routes", split_bus_routes.apply),
     ("drop_unused", drop_unused.apply),
     ("name_routes", name_routes.apply),
+    ("group_stations", group_stations.apply),
     ("stable_ids", stable_ids.apply),
     ("feed_info", feed_info.apply),
 ]
