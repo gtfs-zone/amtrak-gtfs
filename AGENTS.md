@@ -7,7 +7,7 @@ against it) and rt-archive.
 ## Commands
 
 ```bash
-uv run amtrak-gtfs fetch   # mirror Amtrak's zip into upstream/
+uv run amtrak-gtfs fetch   # mirror Amtrak's zip into upstream/, Gold Runner's into partners/
 uv run amtrak-gtfs build   # apply fixes, write dist/amtrak_gtfs.zip
 scripts/check.sh           # lint, dead code, tests
 ```
@@ -23,7 +23,8 @@ scripts/check.sh           # lint, dead code, tests
   Amtrak's: rt-pollers matches live trains and stops on them. Every other ID
   is rewritten by `stable_ids` (last step before `feed_info`) as
   `<label>-<hash of the content>`, so earlier fixes may name new rows freely.
-- `upstream/` is never edited by hand; the workflow commits it.
+- `upstream/` and `partners/` (other agencies' feeds merged in) are never
+  edited by hand; the workflow commits them.
 - Each fix is a candidate cleaning tool for the editor: add what it does,
   generalised beyond Amtrak, under "Cleanup rows" in
   `../gtfs-zone-editor/CURRENT_PLAN.md`.

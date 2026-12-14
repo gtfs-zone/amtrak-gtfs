@@ -1,4 +1,5 @@
-"""`amtrak-gtfs fetch` mirrors Amtrak's zip into upstream/; `reference` stores
+"""`amtrak-gtfs fetch` mirrors Amtrak's zip into upstream/ and the Gold
+Runner's into partners/gold_runner/; `reference` stores
 what later fixes need from it; `route` routes new bus legs and rail detours
 into reference/; `build` writes the repaired zip."""
 
@@ -16,11 +17,15 @@ from amtrak_gtfs.feed import Feed, history
 from amtrak_gtfs.fixes import (
     STEPS,
     fix_no_dst_stops,
+    merge_gold_runner,
     route_bus_shapes,
     route_shapes_on_rail,
 )
 
 UPSTREAM_URL = "https://content.amtrak.com/content/gtfs/GTFS.zip"
+GOLD_RUNNER_URL = (
+    "https://data.trilliumtransit.com/gtfs/sanjoaquins-ca-us/sanjoaquins-ca-us.zip"
+)
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +70,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(prog="amtrak-gtfs")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    p_fetch = sub.add_parser("fetch", help="mirror Amtrak's zip into upstream/")
+    p_fetch = sub.add_parser("fetch", help="mirror Amtrak's and the Gold Runner's zips")
     p_fetch.add_argument("--url", default=UPSTREAM_URL)
     p_fetch.add_argument("--dest", type=Path, default=Path("upstream"))
     p_ref = sub.add_parser(
@@ -91,6 +96,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.cmd == "fetch":
         fetch(args.url, args.dest)
+        try:
+            fetch(GOLD_RUNNER_URL, merge_gold_runner.SOURCE)
+        except (OSError, RuntimeError, zipfile.BadZipFile) as e:
+            log.warning("gold runner feed not fetched, keeping the last: %s", e)
     elif args.cmd == "reference":
         fix_no_dst_stops.update_reference(Feed.read_dir(args.src), args.out)
     elif args.cmd == "route":

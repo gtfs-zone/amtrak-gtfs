@@ -1,6 +1,7 @@
 name: Publish
 
-# Mirrors Amtrak's zip into upstream/ and updates reference/ from it, routing
+# Mirrors Amtrak's zip into upstream/ and the Gold Runner's into
+# partners/gold_runner/, updates reference/ from it, routing
 # new bus legs with the public OSRM server and rail detours on OSM tracks from
 # Overpass (both committed when they change),
 # applies the fix steps, validates upstream and output with the MobilityData
@@ -51,7 +52,7 @@ jobs:
 
       - name: Commit upstream
         run: |
-          git add -A upstream reference
+          git add -A upstream partners reference
           if git diff --cached --quiet; then
             echo "upstream unchanged"
             exit 0

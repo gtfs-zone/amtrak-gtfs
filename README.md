@@ -36,6 +36,13 @@ Every other ID is this feed's own (see Stable IDs below).
   named "Amtrak Thruway Connecting Service" (one of them runs from Seattle to
   Fort Myers). Here each is split into lines by stop pattern, named by their
   end stops ("Bakersfield - Los Angeles"), with the old name as route_desc.
+- **Gold Runner**: Amtrak leaves the Gold Runner (Oakland/Sacramento -
+  Bakersfield, trains 7xx) out of its feed. Its trains come from the San
+  Joaquin Joint Powers Authority's feed (published by Trillium), on the
+  Amtrak agency with station codes as stop_ids and times in Eastern time
+  like Amtrak's. Train numbers come from `reference/gold_runner_trains.csv`
+  by first stop, departure and last stop, as that feed lacks some and
+  swaps others. Its buses are left out (Amtrak's Thruway lists them).
 - **Stable IDs**: Amtrak renumbers trips, routes and services between
   releases. Here agency, route, service, shape and trip IDs are
   `<label>-<8 hex digits>`, the digits a hash of the row and what it refers
@@ -49,7 +56,8 @@ Every other ID is this feed's own (see Stable IDs below).
 The `Publish` workflow runs every 3 hours:
 
 1. `uv run amtrak-gtfs fetch` mirrors Amtrak's zip into `upstream/`, committed
-   when it changes, so git history is a record of Amtrak's releases;
+   when it changes, so git history is a record of Amtrak's releases, and the
+   Gold Runner's into `partners/gold_runner/`;
    `uv run amtrak-gtfs reference` stores its standard-time Arizona stop times
    in `reference/` for when only summer schedules are left;
    `uv run amtrak-gtfs route` routes bus legs not yet in
@@ -64,7 +72,8 @@ The `Publish` workflow runs every 3 hours:
 
 ## Data
 
-The data in `upstream/` and the published zip is Amtrak's, except the bus
+The data in `upstream/` and the published zip is Amtrak's, except the Gold
+Runner trains, from the San Joaquin Joint Powers Authority (`partners/`), the bus
 shapes, routed on OpenStreetMap roads, and rail detours on OpenStreetMap
 tracks: © OpenStreetMap contributors, available
 under the Open Database License (attributions.txt in the zip). The code is
