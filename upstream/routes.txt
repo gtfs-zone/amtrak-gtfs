@@ -17,6 +17,7 @@ route_id,agency_id,route_short_name,route_long_name,route_type,route_url,route_c
 84,51,,Capitol Corridor,2,https://www.amtrak.com/capitol-corridor-train,CAE4F1,000000
 88,51,,Northeast Regional,2,https://www.amtrak.com/northeast-regional-train,CAE4F1,000000
 36921,51,,Empire Service,2,https://www.amtrak.com/empire-service-train,CAE4F1,000000
+36922,51,,Capitol Limited,2,https://www.amtrak.com/capitol-limited-train,CAE4F1,000000
 77,51,,Auto Train,2,https://www.amtrak.com/auto-train,CAE4F1,000000
 75,51,,Empire Builder,2,https://www.amtrak.com/empire-builder-train,CAE4F1,000000
 51,51,,Southwest Chief,2,https://www.amtrak.com/southwest-chief-train,CAE4F1,000000
@@ -28,6 +29,7 @@ route_id,agency_id,route_short_name,route_long_name,route_type,route_url,route_c
 64,51,,Pennsylvanian,2,https://www.amtrak.com/pennsylvanian-train,CAE4F1,000000
 68,51,,Maple Leaf,2,https://www.amtrak.com/maple-leaf-train,CAE4F1,000000
 69,51,,Palmetto,2,https://www.amtrak.com/silver-service-palmetto-train,CAE4F1,000000
+70,51,,Silver Star,2,https://www.amtrak.com/silver-service-palmetto-train,CAE4F1,000000
 72,51,,Carl Sandburg,2,https://www.amtrak.com/illinois-services-train,CAE4F1,000000
 78,51,,Pacific Surfliner,2,https://www.amtrak.com/pacific-surfliner-train,CAE4F1,000000
 79,51,,Piedmont,2,https://www.amtrak.com/carolinian-piedmont-train,CAE4F1,000000
